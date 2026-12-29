@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="Periksa Penggunaan Cuti" name="description" />
+    <title>Periksa Pengunaan Cuti</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            flex-direction: column;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 420px;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #444;
+            font-size: 14px;
+        }
+
+        select,
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button:disabled {
+            background-color: #a0c4ff;
+            cursor: not-allowed;
+        }
+
+        #hasil {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            line-height: 1.6;
+            display: none;
+            white-space: pre-line;
+        }
+
+        .error {
+            background-color: #fdecea;
+            color: #b71c1c;
+            border: 1px solid #f5c2c7;
+        }
+
+        .success {
+            background-color: #e8f5e9;
+            color: #1b5e20;
+            border: 1px solid #badbcc;
+        }
+
+        footer {
+            text-align: center;
+            line-height: calc(1em + 0.5rem);
+            padding: 1rem 0 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>Periksa Pengunaan Cuti</h2>
+        <form id="cutiForm">
+            <div class="form-group">
+                <label for="cabang">Pilih Entitas</label>
+                <select id="cabang" name="cabang" required>
+                    <option value="" disabled selected>-- Pilih Entitas --</option>
+                    <option value="KKA-WR">KKA-WR</option>
+                    <option value="KBT-SBY">KBT-SBY</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="nik">NIK</label>
+                <input type="text" id="nik" name="nik" placeholder="Masukkan NIK Anda" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sandi">PIN</label>
+                <input type="password" id="sandi" name="sandi" placeholder="Masukkan PIN" required>
+            </div>
+
+            <button type="submit" id="btnSubmit">Periksa</button>
+        </form>
+
+        <div id="hasil"></div>
+    </div>
+
+    <script>
+        const footerBody = `
+            <footer>
+                <p>Dikembangkan oleh <a href="https://github.com/lovermans" rel="noopener" target="_blank">Lovermans</a>
+            didedikasikan untuk <a href="https://kepuhkencanaarum.com" rel="noopener" target="_blank">PT. Kepuh KencanaArum</a></p>
+            </footer>
+        `;
+
+        const range = document.createRange();
+
+        document.body.append(range.createContextualFragment(footerBody));
+
+        // GANTI dengan URL Web App hasil deploy Google Apps Script Anda
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzu3RBNpANOJuUad2BEslNLOGvh_oPJ7_3MonzSY8drx5sIFBfCC44SRb0aUIYyNwS_/exec";
+
+        const form = document.getElementById('cutiForm');
+        const btnSubmit = document.getElementById('btnSubmit');
+        const hasilDiv = document.getElementById('hasil');
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const cabang = document.getElementById('cabang').value;
+            const nik = document.getElementById('nik').value.trim();
+            const sandi = document.getElementById('sandi').value.trim();
+
+            if (!cabang || !nik || !sandi) {
+                tampilkanPesan("Semua inputan wajib diisi.", "error");
+                return;
+            }
+
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = "Memeriksa...";
+            hasilDiv.style.display = "none";
+
+            // Menggunakan URLSearchParams agar terhindar dari kendala CORS preflight di Apps Script
+            const formData = new URLSearchParams();
+            formData.append('cabang', cabang);
+            formData.append('nik', nik);
+            formData.append('sandi', sandi);
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(res => {
+                    if (res.status === "success") {
+                        const d = res.data;
+                        const outputText =
+                            `Halo ${d.name}, berikut rekapitulasipenggunaan cuti yang terakhir diperbarui pada ${d.lastUpdated} :
+
+Periode Akhir Tahun 2026 : dari ${d.periode1.dari} sampai ${d.periode1.sampai}
+Jatah = ${d.periode1.jatah}
+Diambil = ${d.periode1.diambil}
+Sisa = ${d.periode1.sisa}
+
+Periode Tahun 2027 : dari ${d.periode2.dari} sampai ${d.periode2.sampai}
+Jatah = ${d.periode2.jatah}
+Diambil = ${d.periode2.diambil}
+Sisa = ${d.periode2.sisa}`;
+
+                        tampilkanPesan(outputText, "success");
+                    } else {
+                        tampilkanPesan(res.message, "error");
+                    }
+                })
+                .catch(error => {
+                    tampilkanPesan("Gagal terhubung ke server. Pastikan URL Web App sudah benar dan di-deploy untuk 'Anyone'.", "error");
+                    console.error(error);
+                })
+                .finally(() => {
+                    btnSubmit.disabled = false;
+                    btnSubmit.textContent = "Periksa";
+                });
+        });
+
+        function tampilkanPesan(teks, tipe) {
+            hasilDiv.textContent = teks;
+            hasilDiv.className = tipe;
+            hasilDiv.style.display = "block";
+        }
+    </script>
+
+</body>
+
+</html>
